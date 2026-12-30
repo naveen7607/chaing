@@ -1,12 +1,12 @@
-import { SongNode, resetMemoryCounter } from '/src/ds/SongNode.js';
-import { SinglyLinkedList } from '/src/ds/SinglyLinkedList.js';
-import { DoublyLinkedList } from '/src/ds/DoublyLinkedList.js';
-import { CircularLinkedList } from '/src/ds/CircularLinkedList.js';
+import { SongNode, resetMemoryCounter } from './src/ds/SongNode.js';
+import { SinglyLinkedList } from './src/ds/SinglyLinkedList.js';
+import { DoublyLinkedList } from './src/ds/DoublyLinkedList.js';
+import { CircularLinkedList } from './src/ds/CircularLinkedList.js';
 import {
   detectCycleWithSteps,
   generateShuffledOrder,
   comparePlaybackModes,
-} from '/src/ds/algorithms.js';
+} from './src/ds/algorithms.js';
 
 const DEFAULT_SONGS = [
   { id: 'S-101', name: 'Blinding Lights', artist: 'The Weeknd', duration: 200, color: '#ef4444' },
@@ -75,14 +75,38 @@ async function resolveAudioForNode(node) {
   if (audioSourceCache.has(node.id)) {
     return audioSourceCache.get(node.id);
   }
+  const term = `${node.name} ${node.artist}`;
+  const isLocal =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
   try {
-    const term = `${node.name} ${node.artist}`;
-    const res = await fetch(`/api/preview?term=${encodeURIComponent(term)}`);
-    const data = await res.json();
-    if (data.found && data.previewUrl) {
+    let data = null;
+    if (isLocal) {
+      const res = await fetch(`/api/preview?term=${encodeURIComponent(term)}`);
+      if (res.ok) data = await res.json();
+    }
+
+    if (!data || !data.found) {
+      const itunesRes = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1`
+      );
+      if (itunesRes.ok) {
+        const json = await itunesRes.json();
+        const track = json.results && json.results[0];
+        if (track && track.previewUrl) {
+          data = {
+            found: true,
+            previewUrl: track.previewUrl,
+            artworkUrl: track.artworkUrl100 || null,
+          };
+        }
+      }
+    }
+
+    if (data && data.found && data.previewUrl) {
       const info = { audioUrl: data.previewUrl, artworkUrl: data.artworkUrl || null };
       audioSourceCache.set(node.id, info);
-      if (data.duration && node.duration === 200) {
+      if (node.duration === 200) {
         node.duration = 30;
       }
       return info;
