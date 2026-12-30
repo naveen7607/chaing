@@ -1,0 +1,10 @@
+{
+  "name": "chain-g-playlist-manager",
+  "version": "1.0.0",
+  "description": "CHAIN-G: A mini Spotify-like Music Playlist Management System showcasing Linked List data structures",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

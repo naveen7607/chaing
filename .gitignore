@@ -1,0 +1,11 @@
+# Compiled C++ binaries
+*.exe
+*.out
+*.o
+chain_g
+
+# Node / OS / Editor artifacts
+node_modules/
+.DS_Store
+Thumbs.db
+.env
